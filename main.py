@@ -228,15 +228,15 @@ def main(page: ft.Page) -> None:
     def add_expense(_e) -> None:
         # Basic validation
         if not (amount_input.value and title_input.value and category_input.value and date_picker.value):
-            show_snack("Please fill all fields and pick a date!", bgcolor=ft.colors.RED_700)
+            show_snack("Please fill all fields and pick a date!", bgcolor=COLORS.RED_700)
             return
         try:
             amount_value = float(amount_input.value)
             if amount_value <= 0:
-                show_snack("Amount must be greater than 0", bgcolor=ft.colors.RED_700)
+                show_snack("Amount must be greater than 0", bgcolor=COLORS.RED_700)
                 return
         except ValueError:
-            show_snack("Amount must be a valid number!", bgcolor=ft.colors.RED_700)
+            show_snack("Amount must be a valid number!", bgcolor=COLORS.RED_700)
             return
 
         expenses.append(
@@ -252,7 +252,7 @@ def main(page: ft.Page) -> None:
         clear_inputs()
         refresh_ui()
         update_pie_chart()
-        show_snack("Expense added successfully!", bgcolor=ft.colors.GREEN_700)
+        show_snack("Expense added successfully!", bgcolor=COLORS.GREEN_700)
 
     def delete_expense(index: int) -> None:
         try:
@@ -260,9 +260,9 @@ def main(page: ft.Page) -> None:
             save_expenses()
             refresh_ui()
             update_pie_chart()
-            show_snack("Expense deleted", bgcolor=ft.colors.BLUE_GREY_700)
+            show_snack("Expense deleted", bgcolor=COLORS.BLUE_GREY_700)
         except IndexError:
-            show_snack("Item not found", bgcolor=ft.colors.RED_700)
+            show_snack("Item not found", bgcolor=COLORS.RED_700)
 
     add_button = ft.ElevatedButton(
         "➕ Add",
