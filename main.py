@@ -9,6 +9,30 @@ from collections import defaultdict
 
 import flet as ft
 
+# Compatibility alias for color constants across Flet versions
+try:
+    COLORS = ft.colors  # Newer Flet
+except AttributeError:  # pragma: no cover - fallback for older Flet
+    COLORS = ft.Colors
+
+# Keyboard type compatibility
+try:  # Flet >= certain versions
+    NUM_KB = ft.KeyboardType.NUMBER
+except AttributeError:  # older Flet
+    NUM_KB = "number"
+
+def color_with_opacity(opacity: float, color: str) -> str:
+    """Best-effort opacity helper across Flet versions.
+    Falls back to the original color if not supported.
+    """
+    colors_mod = getattr(ft, "colors", None)
+    if colors_mod is not None and hasattr(colors_mod, "with_opacity"):
+        try:
+            return colors_mod.with_opacity(opacity, color)
+        except Exception:
+            pass
+    return color
+
 # Persistent storage file (relative to project root)
 DATA_FILE = "expenses.json"
 
@@ -81,14 +105,14 @@ def main(page: ft.Page) -> None:
     page.padding = 20
     page.scroll = ft.ScrollMode.AUTO
 
-    def show_snack(message: str, *, color: str = ft.colors.WHITE, bgcolor: str | None = None) -> None:
+    def show_snack(message: str, *, color: str = COLORS.WHITE, bgcolor: str | None = None) -> None:
         page.snack_bar = ft.SnackBar(content=ft.Text(message, color=color), bgcolor=bgcolor)
         page.snack_bar.open = True
         page.update()
 
     load_expenses()
 
-    title = ft.Text("💰 Expense Tracker", size=32, weight=ft.FontWeight.BOLD, color=ft.colors.CYAN)
+    title = ft.Text("💰 Expense Tracker", size=32, weight=ft.FontWeight.BOLD, color=COLORS.CYAN)
 
     dropdown = ft.Dropdown(
         label="Filter by Month",
@@ -96,7 +120,7 @@ def main(page: ft.Page) -> None:
         value="All",
     )
 
-    amount_input = ft.TextField(label="Amount", keyboard_type=ft.KeyboardType.NUMBER, width=140)
+    amount_input = ft.TextField(label="Amount", keyboard_type=NUM_KB, width=140)
     title_input = ft.TextField(label="Title", width=200)
     category_input = ft.TextField(label="Category", width=160)
 
@@ -105,7 +129,7 @@ def main(page: ft.Page) -> None:
 
     pie_chart = ft.PieChart(sections=[], sections_space=2, center_space_radius=40, expand=True)
 
-    total_text = ft.Text("", size=18, weight=ft.FontWeight.BOLD, color=ft.colors.AMBER)
+    total_text = ft.Text("", size=18, weight=ft.FontWeight.BOLD, color=COLORS.AMBER)
     expense_list = ft.Column()
     category_bars = ft.Column()
 
@@ -119,7 +143,7 @@ def main(page: ft.Page) -> None:
                 category_totals[exp["category"]] += float(exp["amount"])
 
         sections: list[ft.PieChartSection] = []
-        colors_cycle = [ft.colors.CYAN, ft.colors.TEAL, ft.colors.BLUE, ft.colors.GREEN, ft.colors.AMBER, ft.colors.PINK]
+        colors_cycle = [COLORS.CYAN, COLORS.TEAL, COLORS.BLUE, COLORS.GREEN, COLORS.AMBER, COLORS.PINK]
         for i, (cat, amt) in enumerate(category_totals.items()):
             color = colors_cycle[i % len(colors_cycle)]
             sections.append(
@@ -153,7 +177,7 @@ def main(page: ft.Page) -> None:
                 ft.Column(
                     [
                         ft.Text(f"{cat} - ₹{amount:.2f} ({percent * 100:.1f}%)"),
-                        ft.ProgressBar(value=percent, color=ft.colors.LIGHT_BLUE_ACCENT),
+                        ft.ProgressBar(value=percent, color=COLORS.LIGHT_BLUE_ACCENT),
                     ]
                 )
             )
@@ -167,10 +191,10 @@ def main(page: ft.Page) -> None:
                         [
                             ft.Column(
                                 [
-                                    ft.Text(exp["title"], weight=ft.FontWeight.BOLD, color=ft.colors.WHITE),
+                                    ft.Text(exp["title"], weight=ft.FontWeight.BOLD, color=COLORS.WHITE),
                                     ft.Text(
                                         f"₹{float(exp['amount']):.2f} | {exp['category']} | {exp['date'].strftime('%d %b %Y')}",
-                                        color=ft.colors.GREY_400,
+                                        color=COLORS.GREY_400,
                                     ),
                                 ],
                                 spacing=5,
@@ -178,7 +202,7 @@ def main(page: ft.Page) -> None:
                             ft.IconButton(
                                 ft.icons.DELETE,
                                 on_click=lambda _e, i=idx: delete_expense(i),
-                                icon_color=ft.colors.RED_ACCENT,
+                                icon_color=COLORS.RED_ACCENT,
                                 tooltip="Delete",
                             ),
                         ],
@@ -187,7 +211,7 @@ def main(page: ft.Page) -> None:
                     padding=15,
                 ),
                 elevation=3,
-                color=ft.colors.with_opacity(0.1, ft.colors.WHITE),
+                color=color_with_opacity(0.1, COLORS.WHITE),
                 shape=ft.RoundedRectangleBorder(radius=10),
             )
             expense_list.controls.append(card)
