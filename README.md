@@ -49,253 +49,79 @@ A web application to track personal expenses and incomes, manage budgets, catego
 
 ## Tech Stack
 
-Use this as a suggested baseline; swap components as needed.
+This implementation uses a desktop/web GUI with Python and Flet.
 
-- Backend: Node.js + TypeScript, Express or Next.js API routes (alternatively: Python/FastAPI, Go, or Rails)
-- Database: PostgreSQL (alternatively: MySQL, SQLite for local dev)
-- ORM: Prisma (alternatively: TypeORM, Sequelize, SQLAlchemy)
-- Frontend: React or Next.js
-- Auth: JWT or NextAuth/OAuth (optional)
-- Validation: Zod or JSON Schema (AJV)
-- Testing: Jest + Testing Library; Playwright for e2e
-- DevOps: Docker, docker-compose
+- Language: Python 3.10+
+- GUI: Flet (Flutter UI framework for Python)
+- Storage: Local JSON file (`expenses.json`)
+- Packaging: `requirements.txt`
+- Optional: Docker to run in a container
 
 ## Architecture
 
-High-level modules:
+High-level components in this app:
 
-- `auth`: registration, login, session/JWT
-- `transactions`: CRUD, attachments, recurring, search/filter
-- `categories`: CRUD, color/icon metadata
-- `accounts`: cash, bank, credit, balances
-- `budgets`: per-category and period budgets, burn rate
-- `reports`: aggregations and charts
+- `main.py`: Flet app with UI, state, and persistence
+- `expenses.json`: local data store (auto-created)
+- `requirements.txt`: Python dependencies
 
-Suggested folder structure (adjust to your framework):
+Suggested future structure as the app grows:
 
 ```
-app/                  # frontend pages/components (Next.js) or src/client
-src/                  # server application code
-  modules/
-    auth/
-    transactions/
-    categories/
-    accounts/
-    budgets/
-    reports/
-  lib/
-  routes/
-  db/
-prisma/               # schema.prisma & migrations (if using Prisma)
-tests/                # unit/integration tests
-e2e/                  # end-to-end tests
-public/               # static assets
+src/
+  ui/           # Flet views and widgets
+  services/     # storage, import/export, currency utils
+  models/       # dataclasses / pydantic models
+  state/        # app state management
+main.py
 ```
 
 ## Local Development
 
 ### Prerequisites
 
-- Node.js 18+ (LTS recommended) and npm/pnpm/yarn
-- PostgreSQL 14+ (local or Docker)
-- Docker & docker-compose (optional, recommended)
+- Python 3.10+
+- pip (or pipx)
+- Optional: Docker
 
 ### Environment Variables
 
-Create a `.env` at the project root. Replace values as needed.
-
-```
-# Database
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/expense_tracker?schema=public"
-
-# Auth
-JWT_SECRET="replace-with-strong-random-secret"
-TOKEN_EXPIRES_IN_DAYS=7
-
-# App
-APP_BASE_URL="http://localhost:3000"
-NODE_ENV=development
-
-# File storage (if saving receipts to disk)
-STORAGE_DRIVER=local
-STORAGE_DIR="./storage"
-
-# Optional S3-compatible storage
-S3_ENDPOINT=
-S3_BUCKET=
-S3_ACCESS_KEY_ID=
-S3_SECRET_ACCESS_KEY=
-S3_REGION=
-```
+None required. Data is stored in `expenses.json` next to `main.py`.
 
 ### Quickstart
 
-Using Docker for PostgreSQL:
+Create and activate a virtual environment, install dependencies, then run the app:
 
 ```bash
-docker run --name expense-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=expense_tracker -p 5432:5432 -d postgres:14
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
+pip install -r requirements.txt
+python main.py
 ```
 
-Install dependencies and start the dev server (Node.js example):
+Flet opens a local window; you can also run in web mode with:
 
 ```bash
-# If using npm
-npm install
-npm run dev
-
-# If using pnpm
-pnpm install
-pnpm dev
+flet run main.py -d
 ```
 
-If using Prisma:
+## Data
 
-```bash
-npx prisma migrate dev
-npx prisma db seed   # optional
-```
+- Data persists to `expenses.json` as UTF-8 JSON
+- Each record: `{ title, amount, category, date: YYYY-MM-DD }`
+- Corrupt entries are skipped on load; file is re-written on each change
 
-Open the app at `http://localhost:3000`.
+## Usage
 
-## Database
-
-### Schema Overview
-
-Tables (suggested):
-
-```
-users(id, email, password_hash, name, base_currency, created_at, updated_at)
-accounts(id, user_id, name, type, currency, balance, created_at, updated_at)
-categories(id, user_id, name, type, color, icon, created_at, updated_at)
-transactions(
-  id, user_id, account_id, category_id, amount_cents, currency,
-  type, occurred_at, description, notes, tags_json, created_at, updated_at
-)
-attachments(id, user_id, transaction_id, file_url, mime_type, created_at)
-budgets(id, user_id, period, period_start, period_end, base_currency)
-budget_allocations(id, budget_id, category_id, limit_cents)
-recurring_rules(id, user_id, template_json, cadence, next_occurrence, active)
-```
-
-Notes:
-
-- `type` in `transactions`: `expense | income | transfer`
-- Store money as integers in minor units (`amount_cents`) to avoid float errors
-- `tags_json` is a JSON array of strings
-
-### Migrations & Seeding
-
-- With Prisma: manage via `prisma migrate dev` and seeding in `prisma/seed.ts`
-- Provide sample categories (e.g., Food, Transport, Rent) and demo data
-
-## API
-
-Base URL: `http://localhost:3000/api`
-
-### Auth
-
-```http
-POST /api/auth/register
-POST /api/auth/login
-POST /api/auth/logout
-GET  /api/auth/me
-```
-
-Example:
-
-```bash
-curl -X POST http://localhost:3000/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com","password":"Passw0rd!","name":"Alex"}'
-```
-
-### Transactions
-
-```http
-GET    /api/transactions?from=2025-01-01&to=2025-01-31&categoryId=...
-POST   /api/transactions
-GET    /api/transactions/:id
-PATCH  /api/transactions/:id
-DELETE /api/transactions/:id
-```
-
-Create:
-
-```bash
-curl -X POST http://localhost:3000/api/transactions \
-  -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "accountId":"acc_123",
-    "categoryId":"cat_123",
-    "amount":-1599,
-    "currency":"USD",
-    "occurredAt":"2025-01-15T12:34:00Z",
-    "description":"Groceries",
-    "tags":["food","supermarket"]
-  }'
-```
-
-### Categories
-
-```http
-GET    /api/categories
-POST   /api/categories
-PATCH  /api/categories/:id
-DELETE /api/categories/:id
-```
-
-### Accounts
-
-```http
-GET    /api/accounts
-POST   /api/accounts
-PATCH  /api/accounts/:id
-DELETE /api/accounts/:id
-```
-
-### Budgets
-
-```http
-GET    /api/budgets?period=2025-01
-POST   /api/budgets
-GET    /api/budgets/:id
-PATCH  /api/budgets/:id
-```
-
-### Reports
-
-```http
-GET /api/reports/spending?from=2025-01-01&to=2025-01-31&groupBy=category
-GET /api/reports/cashflow?from=2025-01-01&to=2025-12-31
-```
-
-Response example (spending by category):
-
-```json
-[
-  { "categoryId": "cat_food", "categoryName": "Food", "totalCents": 45321 },
-  { "categoryId": "cat_rent", "categoryName": "Rent", "totalCents": 80000 }
-]
-```
+- Add an expense by entering Title, Amount (> 0), Category, and picking a Date
+- Filter by month using the dropdown
+- View category distribution via the pie chart and bars
+- Delete an expense with the trash icon on each card
 
 ## Validation
 
-Transaction schema (Zod example):
-
-```ts
-import { z } from "zod";
-
-export const transactionSchema = z.object({
-  accountId: z.string().min(1),
-  categoryId: z.string().min(1),
-  amount: z.number().int(), // minor units (e.g., cents)
-  currency: z.string().length(3),
-  occurredAt: z.string().datetime(),
-  description: z.string().max(280).optional(),
-  tags: z.array(z.string()).optional()
-});
-```
+- Amount must be a positive number
+- All fields are required to add an expense
 
 ## Security
 
@@ -308,19 +134,7 @@ export const transactionSchema = z.object({
 
 ## Testing
 
-Recommended:
-
-- Unit tests for services and validators (Jest)
-- Integration tests hitting a test database (spun up via Docker)
-- E2E tests for critical flows (Playwright/Cypress)
-
-Example commands:
-
-```bash
-npm run test
-npm run test:watch
-npm run test:e2e
-```
+Example unit test harness (suggestion): `pytest` + `ruff` for linting
 
 ## Tooling
 
@@ -330,58 +144,18 @@ npm run test:e2e
 
 ## Deployment
 
-Dockerfile (sketch):
+Build a minimal image to run the Flet app in web mode:
 
 ```Dockerfile
-FROM node:20-alpine AS deps
+FROM python:3.12-slim
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-
-FROM node:20-alpine AS build
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
-RUN npm run build
-
-FROM node:20-alpine AS runner
-WORKDIR /app
-ENV NODE_ENV=production
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/dist ./dist
-COPY --from=build /app/package*.json ./
-EXPOSE 3000
-CMD ["node", "dist/server.js"]
-```
-
-docker-compose (app + Postgres):
-
-```yaml
-version: "3.9"
-services:
-  db:
-    image: postgres:14
-    environment:
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: expense_tracker
-    ports:
-      - "5432:5432"
-    volumes:
-      - db-data:/var/lib/postgresql/data
-
-  app:
-    build: .
-    environment:
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/expense_tracker
-      JWT_SECRET: change-me
-      NODE_ENV: production
-    ports:
-      - "3000:3000"
-    depends_on:
-      - db
-
-volumes:
-  db-data:
+EXPOSE 8550
+CMD ["python", "-m", "flet", "run", "main.py", "-d", "--port", "8550", "--host", "0.0.0.0"]
 ```
 
 ## Import/Export
